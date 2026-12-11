@@ -106,9 +106,11 @@ button{-webkit-appearance:none;appearance:none;margin:0;padding:0;min-width:0;fo
 .cheer .cnt{font-size:20vmin;color:var(--gold);line-height:1}
 .cheer .msg{font-size:5vmin;margin-top:2vmin}
 
-/* 미션3 별 잡기 */
-.star{position:absolute;font-size:14vmin;line-height:1;background:none;padding:2vmin;margin:-2vmin;animation:starIn .3s cubic-bezier(.2,1.6,.4,1)}
-@keyframes starIn{from{transform:scale(0) rotate(-90deg)}to{transform:none}}
+/* 미션3 하트 연타 */
+.gauge{position:absolute;left:10%;right:10%;top:4%;height:5vmin;border-radius:3vmin;background:rgba(255,255,255,.2);overflow:hidden}
+.gauge i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff8fa3,var(--red));transition:width .15s}
+.tap-heart{position:absolute;left:50%;top:56%;transform:translate(-50%,-50%);font-size:30vmin;background:none;line-height:1;touch-action:none}
+.tap-heart:active{transform:translate(-50%,-50%) scale(.88)}
 
 /* 미션6 짝 맞추기 */
 .pair-grid{position:absolute;inset:3% 14%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:2.5vmin}
@@ -303,7 +305,7 @@ body.fs #corner{left:max(90px,12vmin)}
   const CARDS = {
     1: { short: '응원', name: '응원의 메시지', phrase: '넌 할 수 있어!', mission: 'treeLight' },
     2: { short: '행운', name: '행운 카드', phrase: '당신은 행운의 카드를 뽑았습니다', mission: 'clover' },
-    3: { short: '용기', name: '용기 카드', phrase: '용기를 내 봐! 💪', mission: 'braveStar' },
+    3: { short: '용기', name: '용기 카드', phrase: '용기를 내 봐! 💪', mission: 'heartTap' },
     4: { short: '마음', name: '마음의 카드', phrase: '실수해도 괜찮아', mission: 'catchHeart' },
     5: { short: '위로', name: '위로의 카드', phrase: '완벽하지 않아도 괜찮아', mission: 'scratch' },
     6: { short: '포기하지 마', name: '용기 카드', phrase: '힘들어도 포기하지 마!', mission: 'pairs' },
@@ -495,32 +497,17 @@ body.fs #corner{left:max(90px,12vmin)}
       };
       draw();
     },
-    // 3. 여기저기 튀어나오는 용기의 별 8개 누르기 (두더지잡기식)
-    braveStar(stage, finish, alive) {
-      setHead('⭐ 용기의 별 잡기!', '여기저기 반짝 나타나는 별을 8개 눌러 주세요');
-      stage.innerHTML = '<div class="score">0 / 8</div>';
-      let score = 0, cur = null, timer = null;
-      const pop = () => {
-        if (!alive()) return;
-        if (cur) cur.remove();
-        const b = document.createElement('button'); b.type = 'button'; b.className = 'star';
-        b.textContent = '⭐';
-        const w = stage.clientWidth, h = stage.clientHeight;
-        b.style.left = (40 + Math.random() * (w - 180)) + 'px';
-        b.style.top = (50 + Math.random() * (h - 190)) + 'px';
-        b.addEventListener('pointerdown', (e) => {
-          if (!alive() || b.dataset.hit) return; e.preventDefault(); b.dataset.hit = 1;
-          const [x, y] = rel(stage, e); floater(stage, x, y, '💪'); sfx.pop();
-          score++; stage.querySelector('.score').textContent = `${score} / 8`;
-          b.remove(); cur = null; clearTimeout(timer);
-          if (score >= 8) { finish('용기 만점! 💪'); return; }
-          timer = setTimeout(pop, 250);
-        });
-        stage.appendChild(b); cur = b;
-        // 못 누르면 1.4초 뒤 다른 자리로 이동
-        timer = setTimeout(pop, 1400);
-      };
-      pop();
+    // 3. 하트를 톡톡 연타해 용기 게이지 채우기
+    heartTap(stage, finish, alive) {
+      setHead('💖 용기 게이지 채우기!', '하트를 톡톡톡 빠르게 눌러 주세요!');
+      stage.innerHTML = '<div class="gauge"><i></i></div><button class="tap-heart" type="button">💖</button>';
+      let v = 0; const g = stage.querySelector('.gauge i');
+      stage.querySelector('.tap-heart').addEventListener('pointerdown', (e) => {
+        if (!alive()) return; e.preventDefault();
+        v = Math.min(100, v + 4); g.style.width = v + '%'; sfx.pop();
+        const [x, y] = rel(stage, e); floater(stage, x - 20 + Math.random() * 40, y - 40, ['💖', '💕', '✨', '💪'][Math.floor(Math.random() * 4)]);
+        if (v >= 100) finish('용기 만점! 💪');
+      });
     },
     // 4. 떨어지는 하트 10개 잡기
     catchHeart(stage, finish, alive) {
