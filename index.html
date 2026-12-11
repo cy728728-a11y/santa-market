@@ -3,7 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="산타마켓">
+<meta name="theme-color" content="#163829">
 <meta name="robots" content="noindex,nofollow">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
 <title>산타의 선물 상자</title>
 <meta name="claude:search" content="크리스마스 부스용 터치 화면. 뽑은 카드 번호를 누르면 손그림 카드가 나타나고 짧은 미니 게임 뒤 선물 상자 번호를 알려 준다. 눈 내리는 초록 배경에 남은 상자 수를 크게 보여 준다. 랜덤 박스, 뽑기, 산타마켓.">
 <style>:root{--green:#1f4d3a;--green2:#2e6b4f;--red:#d6453d;--cream:#fff8ea;--kraft:#c9a47c;--gold:#ffd25a;}
@@ -298,6 +305,8 @@ body.fs #corner{left:max(90px,12vmin)}
     6: { short: '포기하지 마', name: '용기 카드', phrase: '힘들어도 포기하지 마!', mission: 'pairs' },
   };
   const MISSION_SEC = 20;
+  // 아이패드는 전체 화면에서 확인 창이 자꾸 떠서 버튼을 숨긴다 (홈 화면 추가로 대신)
+  const NO_FS = /iPad|iPhone/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) || matchMedia('(display-mode: standalone)').matches;
 
   let store;
   try { store = SantaLogic.createStore(window.localStorage); }
@@ -335,7 +344,7 @@ body.fs #corner{left:max(90px,12vmin)}
   function show(id) {
     session++;
     document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
-    $('fs-btn').style.display = id === 'idle' ? '' : 'none';
+    $('fs-btn').style.display = id === 'idle' && !NO_FS ? '' : 'none';
     $('corner').style.display = id === 'idle' || id === 'soldout' ? '' : 'none';
     if (id === 'idle') { renderIdle(); startSlides(); } else stopSlides();
   }
