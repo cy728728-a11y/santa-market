@@ -79,11 +79,15 @@ button{-webkit-appearance:none;appearance:none;margin:0;padding:0;min-width:0;fo
 #timer-bar{height:100%;width:100%;background:var(--gold);transform-origin:left}
 .stage{position:relative;flex:1;width:92vw;margin:2vmin 0 8vmin;border-radius:3vmin;overflow:hidden;touch-action:none}
 
-/* 미션1 하트 */
-.gauge{position:absolute;left:10%;right:10%;top:4%;height:5vmin;border-radius:3vmin;background:rgba(255,255,255,.2);overflow:hidden}
-.gauge i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff8fa3,var(--red));transition:width .15s}
-.tap-heart{position:absolute;left:50%;top:56%;transform:translate(-50%,-50%);font-size:30vmin;background:none;line-height:1}
-.tap-heart:active{transform:translate(-50%,-50%) scale(.88)}
+/* 미션1 트리 불 켜기 */
+.tree{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.tree svg{position:absolute;left:0;top:0;width:100%;height:100%}
+.tree-star{position:absolute;left:50%;top:8%;transform:translate(-50%,-50%);font-size:9vmin;line-height:1;filter:grayscale(1) brightness(.7)}
+.tree.done .tree-star{filter:drop-shadow(0 0 3vmin #ffd25a);animation:starGlow .45s infinite alternate}
+@keyframes starGlow{to{transform:translate(-50%,-50%) scale(1.3)}}
+.bulb{position:absolute;width:14%;height:14%;margin:-7% 0 0 -7%;border-radius:50%;background:#173c2c;color:var(--cream);border:.6vmin solid rgba(255,255,255,.55);line-height:1}
+.bulb.lit{background:var(--gold);color:var(--green);border-color:#fff;box-shadow:0 0 4vmin var(--gold)}
+.bulb.wrong{animation:wiggle .4s}
 .floater{position:absolute;font-size:7vmin;pointer-events:none;animation:floatUp 1s ease-out forwards}
 @keyframes floatUp{to{transform:translateY(-25vmin);opacity:0}}
 
@@ -297,7 +301,7 @@ body.fs #corner{left:max(90px,12vmin)}
   const $ = (id) => document.getElementById(id);
   const IMG = window.CARD_IMG || {};
   const CARDS = {
-    1: { short: '응원', name: '응원의 메시지', phrase: '넌 할 수 있어!', mission: 'cheerHeart' },
+    1: { short: '응원', name: '응원의 메시지', phrase: '넌 할 수 있어!', mission: 'treeLight' },
     2: { short: '행운', name: '행운 카드', phrase: '당신은 행운의 카드를 뽑았습니다', mission: 'clover' },
     3: { short: '용기', name: '용기 카드', phrase: '용기를 내 봐! 💪', mission: 'braveStar' },
     4: { short: '마음', name: '마음의 카드', phrase: '실수해도 괜찮아', mission: 'catchHeart' },
@@ -443,16 +447,29 @@ body.fs #corner{left:max(90px,12vmin)}
   function rel(stage, e) { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
 
   const MISSIONS = {
-    // 1. 하트를 톡톡 눌러 응원 게이지 채우기
-    cheerHeart(stage, finish, alive) {
-      setHead('💖 응원 게이지 채우기!', '하트를 톡톡톡 빠르게 눌러 주세요!');
-      stage.innerHTML = '<div class="gauge"><i></i></div><button class="tap-heart" type="button">💖</button>';
-      let v = 0; const g = stage.querySelector('.gauge i');
-      stage.querySelector('.tap-heart').addEventListener('pointerdown', (e) => {
-        if (!alive()) return; e.preventDefault();
-        v = Math.min(100, v + 4); g.style.width = v + '%'; sfx.pop();
-        const [x, y] = rel(stage, e); floater(stage, x - 20 + Math.random() * 40, y - 40, ['💖', '💕', '✨', '👏'][Math.floor(Math.random() * 4)]);
-        if (v >= 100) finish('응원이 꽉 찼어요! 넌 할 수 있어!');
+    // 1. 트리 전구를 1번부터 8번까지 순서대로 눌러 불 켜기
+    treeLight(stage, finish, alive) {
+      setHead('🎄 트리에 불을 켜라!', '전구를 1번부터 8번까지 순서대로 눌러 주세요');
+      const size = Math.min(stage.clientWidth, stage.clientHeight);
+      stage.innerHTML = `<div class="tree" style="width:${size}px;height:${size}px">
+        <svg viewBox="0 0 100 100"><rect x="45" y="88" width="10" height="11" fill="#8a5a35"/>
+        <path d="M50 46 L94 91 L6 91Z" fill="#3aa66b"/><path d="M50 25 L82 65 L18 65Z" fill="#46b878"/><path d="M50 9 L71 40 L29 40Z" fill="#55c987"/></svg>
+        <div class="tree-star">⭐</div></div>`;
+      const tree = stage.querySelector('.tree');
+      const spots = [[50, 31], [37, 50], [63, 50], [50, 63], [23, 81], [41, 80], [59, 80], [77, 81]];
+      const nums = [1, 2, 3, 4, 5, 6, 7, 8];
+      for (let k = nums.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [nums[k], nums[r]] = [nums[r], nums[k]]; }
+      let want = 1;
+      spots.forEach(([x, y], k) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'bulb'; b.textContent = nums[k];
+        b.style.left = x + '%'; b.style.top = y + '%'; b.style.fontSize = size * 0.075 + 'px';
+        b.addEventListener('pointerdown', (e) => {
+          if (!alive() || b.classList.contains('lit')) return; e.preventDefault();
+          if (nums[k] !== want) { b.classList.remove('wrong'); void b.offsetWidth; b.classList.add('wrong'); sfx.wrong(); return; }
+          b.classList.remove('wrong'); b.classList.add('lit'); tone(440 * Math.pow(2, want * 2 / 12), 0, 0.35, 'triangle', 0.22); want++;
+          if (want > 8) { tree.classList.add('done'); setTimeout(() => finish('트리가 반짝반짝! 넌 할 수 있어!'), 900); }
+        });
+        tree.appendChild(b);
       });
     },
     // 2. 세잎클로버 사이 네잎클로버 찾기 (3번)
